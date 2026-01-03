@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart PDF & Image Tools</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Poppins}
+body{
+background:linear-gradient(135deg,#667eea,#764ba2);
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+.app{
+width:95%;
+max-width:440px;
+background:#fff;
+border-radius:20px;
+padding:18px;
+box-shadow:0 15px 40px rgba(0,0,0,.3)
+}
+h1{text-align:center;color:#667eea;margin-bottom:15px}
+
+.menu{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px
+}
+.card{
+background:#f3f4f6;
+border-radius:16px;
+padding:20px;
+text-align:center;
+cursor:pointer;
+transition:.25s
+}
+.card:hover{transform:scale(1.05)}
+.card span{font-size:30px}
+
+.section{display:none}
+
+.upload{
+border:2px dashed #667eea;
+border-radius:16px;
+padding:24px;
+text-align:center;
+cursor:pointer;
+margin-top:12px;
+animation:pulse 1.4s infinite
+}
+.upload:hover{background:#f6f7ff}
+
+@keyframes pulse{
+0%{box-shadow:0 0 0 0 rgba(102,126,234,.4)}
+100%{box-shadow:0 0 0 14px rgba(102,126,234,0)}
+}
+
+button,select{
+width:100%;
+padding:12px;
+border:none;
+border-radius:12px;
+margin-top:10px;
+font-size:14px
+}
+button{background:#667eea;color:#fff}
+.back{background:#ddd;color:#000}
+
+.popup{
+position:fixed;
+top:50%;left:50%;
+transform:translate(-50%,-50%) scale(0);
+background:#fff;
+padding:26px;
+border-radius:18px;
+box-shadow:0 10px 30px rgba(0,0,0,.3);
+transition:.3s;
+z-index:999
+}
+.popup.show{transform:translate(-50%,-50%) scale(1)}
+
+.sizeInfo{
+white-space:pre-line;
+text-align:center;
+margin-top:8px;
+font-weight:600
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+<h1>Smart PDF & Image</h1>
+
+<div class="menu" id="home">
+<div class="card" onclick="openSec('viewer')"><span>📄</span><br>PDF Viewer</div>
+<div class="card" onclick="openSec('resize')"><span>🖼️</span><br>Image Reducer</div>
+<div class="card" onclick="openSec('imgpdf')"><span>📝</span><br>Image → PDF</div>
+<div class="card" onclick="openSec('pdftoimg')"><span>🔁</span><br>PDF → Image</div>
+</div>
+
+<!-- PDF VIEWER -->
+<div class="section" id="viewer">
+<div class="upload" onclick="pdfViewInput.click()">📄<br>Select PDF</div>
+<input type="file" id="pdfViewInput" accept="application/pdf" hidden>
+<button id="viewBtn" style="display:none" onclick="window.open(pdfURL)">View PDF</button>
+<button class="back" onclick="goBack()">Back</button>
+</div>
+
+<!-- IMAGE RESIZER -->
+<div class="section" id="resize">
+<div class="upload" onclick="resizeInput.click()">🖼️<br>Select Image</div>
+<input type="file" id="resizeInput" accept="image/*" hidden>
+<select id="scale">
+<option value="0.25">Small</option>
+<option value="0.5">Medium</option>
+<option value="1">Large</option>
+</select>
+<div class="sizeInfo" id="sizeInfo"></div>
+<button onclick="resizeImage()">Download</button>
+<button class="back" onclick="goBack()">Back</button>
+</div>
+
+<!-- IMAGE TO PDF -->
+<div class="section" id="imgpdf">
+<div class="upload" onclick="imgInput.click()">🖼️<br>Select One or More Images</div>
+<input type="file" id="imgInput" multiple accept="image/*" hidden>
+<button onclick="makePDF()">Create PDF</button>
+<button class="back" onclick="goBack()">Back</button>
+</div>
+
+<!-- PDF TO IMAGE -->
+<div class="section" id="pdftoimg">
+<div class="upload" onclick="pdfImgInput.click()">📄<br>Select PDF</div>
+<input type="file" id="pdfImgInput" accept="application/pdf" hidden>
+<button class="back" onclick="goBack()">Back</button>
+</div>
+</div>
+
+<div class="popup" id="popup">✅ Download Completed</div>
+
+<script>
+const popup=document.getElementById("popup");
+const home=document.getElementById("home");
+let pdfURL="";
+
+function showPop(){
+popup.classList.add("show");
+setTimeout(()=>popup.classList.remove("show"),1800);
+}
+function openSec(id){
+home.style.display="none";
+document.querySelectorAll(".section").forEach(s=>s.style.display="none");
+document.getElementById(id).style.display="block";
+}
+function goBack(){
+home.style.display="grid";
+document.querySelectorAll(".section").forEach(s=>s.style.display="none");
+}
+
+/* PDF VIEWER */
+pdfViewInput.onchange=e=>{
+pdfURL=URL.createObjectURL(e.target.files[0]);
+viewBtn.style.display="block";
+}
+
+/* IMAGE RESIZER */
+resizeInput.onchange=e=>{
+const img=new Image();
+img.src=URL.createObjectURL(e.target.files[0]);
+img.onload=()=>{
+let info="";
+[0.25,0.5,1].forEach(s=>{
+const c=document.createElement("canvas");
+c.width=img.width*s;
+c.height=img.height*s;
+c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+info+=`${Math.round(s*100)}% → ${Math.round((c.toDataURL().length*0.75)/1024)} KB\n`;
+});
+sizeInfo.innerText=info;
+};
+}
+function resizeImage(){
+const img=new Image();
+img.src=URL.createObjectURL(resizeInput.files[0]);
+img.onload=()=>{
+const s=parseFloat(scale.value);
+const c=document.createElement("canvas");
+c.width=img.width*s;
+c.height=img.height*s;
+c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+const a=document.createElement("a");
+a.href=c.toDataURL("image/jpeg",0.85);
+a.download="resized.jpg";
+a.click();
+showPop();
+};
+}
+
+/* IMAGE TO PDF */
+async function makePDF(){
+const files=imgInput.files;
+if(!files.length)return;
+const {jsPDF}=window.jspdf;
+const pdf=new jsPDF();
+for(let i=0;i<files.length;i++){
+const data=await readFile(files[i]);
+if(i>0) pdf.addPage();
+pdf.addImage(data,"JPEG",10,10,190,0);
+}
+pdf.save("images.pdf");
+showPop();
+}
+function readFile(f){
+return new Promise(r=>{
+const fr=new FileReader();
+fr.onload=e=>r(e.target.result);
+fr.readAsDataURL(f);
+});
+}
+
+/* PDF TO IMAGE */
+pdfImgInput.onchange=async e=>{
+const pdf=await pdfjsLib.getDocument({data:await e.target.files[0].arrayBuffer()}).promise;
+for(let i=1;i<=pdf.numPages;i++){
+const page=await pdf.getPage(i);
+const v=page.getViewport({scale:2});
+const c=document.createElement("canvas");
+c.width=v.width;c.height=v.height;
+await page.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
+const a=document.createElement("a");
+a.href=c.toDataURL("image/jpeg");
+a.download=`page${i}.jpg`;
+a.click();
+}
+showPop();
+};
+</script>
+</body>
+</html>
